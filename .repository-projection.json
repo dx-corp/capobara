@@ -3,11 +3,11 @@
   "projection": "capobara",
   "projectionSchemaVersion": 1,
   "sourceRepository": "dx-corp/mono",
-  "sourceSha": "c7cddbd5eb843d38ea30862ff5c6bfa938ef237c",
+  "sourceSha": "d5572cdb14215e56f4673d27d226961c9d67315f",
   "destinationRepository": "dx-corp/capobara",
-  "priorProjectedBase": "305232babd58ab264fc152399543cd5dd843671a",
+  "priorProjectedBase": "fe146ccbb2f43a822cdac058c0aac993d8312940",
   "definitionDigest": "7826c75cbd356dad6c867f2606ebde8b79ef4361353908cf33ada720034ec488",
-  "toolDigest": "97c2806033dadd547e60662e85b726624871f316",
-  "contentDigest": "3b57ff6d81430c13fa6a07bf286a7861cc8d63264308820989a8fa5005f2ec3c",
+  "toolDigest": "4f09e941743e6548d912c987b784364ac89e4f16",
+  "contentDigest": "3b53ab85429cc9363854e5b384d3cadb8bc3d5b6215323bbc7b43afb13d98a6c",
   "publicationEligible": true
 }
