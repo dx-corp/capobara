@@ -27,7 +27,13 @@ pub(super) fn collect(source: &Path, entries: &mut Entries) -> Result<()> {
         for path in files_under(&crate_root, &|_| false)? {
             // Match the Node projection's prefix expression, including its
             // Cargo.toml/README.md prefix behavior.
-            if !(path.starts_with("Cargo.toml")
+            let read_contract = name == "dex-loop"
+                && matches!(
+                    path.as_str(),
+                    "posthog-read/Cargo.toml" | "posthog-read/src/lib.rs"
+                );
+            if !(read_contract
+                || path.starts_with("Cargo.toml")
                 || path.starts_with("README.md")
                 || path.starts_with("src/")
                 || path.starts_with("tests/"))
@@ -198,6 +204,11 @@ fn public_dex_loop_readme(content: &[u8]) -> Vec<u8> {
     });
     let content = String::from_utf8_lossy(content);
     let mut content = HOSTED_POLICY.replace(&content, "").into_owned();
+    if let Some(start) = content.find("Hosted Dex sends connector writes through ")
+        && let Some(end) = content[start..].find("\n\n")
+    {
+        content.replace_range(start..start + end + 2, "");
+    }
     if let Some(start) = content.find("The [filesystem host")
         && let Some(end) = content[start..].find("## Checks\n")
     {
@@ -222,6 +233,14 @@ fn public_dex_loop_readme(content: &[u8]) -> Vec<u8> {
         .replacen(
             concat!(
                 "Agents run Rust commands on dev-desktop through cargo-slot; see the\n",
+                "[build recipes](../../../../docs/development.md#rust-builds-for-agents)."
+            ),
+            "Review the [build guidance](../../docs/BUILD_TESTING.md) before running these checks.",
+            1,
+        )
+        .replacen(
+            concat!(
+                "Select a build host and shared Cargo target using the\n",
                 "[build recipes](../../../../docs/development.md#rust-builds-for-agents)."
             ),
             "Review the [build guidance](../../docs/BUILD_TESTING.md) before running these checks.",
@@ -372,6 +391,29 @@ mod tests {
             2
         );
         assert!(!output.contains("private"));
+    }
+
+    #[test]
+    fn collection_projects_the_pageview_contract_inside_dex_loop() {
+        let (_temp, source, rust) = fixture();
+        let crate_root = rust.join("crates/dex/loop/posthog-read");
+        fs::create_dir_all(crate_root.join("src")).unwrap();
+        for (path, body) in [
+            ("Cargo.toml", MANIFEST),
+            ("src/lib.rs", "pub struct PageviewRead;"),
+            ("private.txt", "excluded"),
+        ] {
+            fs::write(crate_root.join(path), body).unwrap();
+        }
+        let mut entries = Entries::new();
+        collect(&source, &mut entries).unwrap();
+        for path in ["Cargo.toml", "src/lib.rs"] {
+            assert_eq!(
+                entries[&format!("vendor/dex-loop/posthog-read/{path}")].content,
+                fs::read(crate_root.join(path)).unwrap()
+            );
+        }
+        assert!(!entries.contains_key("vendor/dex-loop/posthog-read/private.txt"));
     }
 
     #[test]
