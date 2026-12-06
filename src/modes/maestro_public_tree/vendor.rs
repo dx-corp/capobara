@@ -43,6 +43,12 @@ pub(super) fn collect(source: &Path, entries: &mut Entries) -> Result<()> {
             let mut entry = read_entry(&crate_root, &path)?;
             if path == "Cargo.toml" {
                 entry.content = public_rust_manifest(&rust_root, directory, name)?;
+            } else if read_contract && path == "posthog-read/Cargo.toml" {
+                // A member of dex-loop's public workspace, which carries no
+                // `workspace.lints`: resolve what it inherits from Mono's.
+                let member = format!("{directory}/posthog-read");
+                let manifest = resolve_workspace_inheritance(&rust_root, &member, name)?;
+                entry.content = format!("{}\n", manifest.trim_end()).into_bytes();
             } else if name == "dex-loop" && path == "README.md" {
                 entry.content = public_dex_loop_readme(&entry.content);
             }
@@ -118,6 +124,17 @@ fn replace_fallible(
 }
 
 fn public_rust_manifest(rust_root: &Path, directory: &str, crate_name: &str) -> Result<Vec<u8>> {
+    let manifest = resolve_workspace_inheritance(rust_root, directory, crate_name)?;
+    Ok(format!("{}\n\n[workspace]\n", manifest.trim_end()).into_bytes())
+}
+
+/// The crate manifest at `crates/{directory}` with everything it inherits from
+/// Mono's Rust workspace written out and its public paths rewritten.
+fn resolve_workspace_inheritance(
+    rust_root: &Path,
+    directory: &str,
+    crate_name: &str,
+) -> Result<String> {
     static INHERITED: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?m)^([A-Za-z0-9_-]+)\.workspace = true$").expect("inherited dependency regex")
     });
@@ -194,7 +211,7 @@ fn public_rust_manifest(rust_root: &Path, directory: &str, crate_name: &str) -> 
             "Public {crate_name} still references a private workspace path"
         )));
     }
-    Ok(format!("{}\n\n[workspace]\n", manifest.trim_end()).into_bytes())
+    Ok(manifest)
 }
 
 fn public_dex_loop_readme(content: &[u8]) -> Vec<u8> {
@@ -407,12 +424,23 @@ mod tests {
         }
         let mut entries = Entries::new();
         collect(&source, &mut entries).unwrap();
-        for path in ["Cargo.toml", "src/lib.rs"] {
-            assert_eq!(
-                entries[&format!("vendor/dex-loop/posthog-read/{path}")].content,
-                fs::read(crate_root.join(path)).unwrap()
-            );
-        }
+        assert_eq!(
+            entries["vendor/dex-loop/posthog-read/src/lib.rs"].content,
+            b"pub struct PageviewRead;"
+        );
+        // dex-loop's public workspace has no `workspace.lints`, so the member
+        // carries Mono's lints itself and inherits nothing.
+        let manifest = String::from_utf8(
+            entries["vendor/dex-loop/posthog-read/Cargo.toml"]
+                .content
+                .clone(),
+        )
+        .unwrap();
+        assert!(!manifest.contains("workspace = true"), "{manifest}");
+        assert!(manifest.ends_with(
+            "[lints.rust]\nunsafe_code = \"forbid\"\n\n[lints.clippy]\ndbg_macro = \"deny\"\n"
+        ));
+        assert!(!manifest.contains("[workspace]"), "{manifest}");
         assert!(!entries.contains_key("vendor/dex-loop/posthog-read/private.txt"));
     }
 
