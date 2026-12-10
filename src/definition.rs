@@ -581,6 +581,13 @@ pub fn projection_input_roots(
     definition: &Definition,
     sdk_inputs: &dyn Fn(&str) -> Option<Vec<String>>,
 ) -> Vec<String> {
+    crate::generated::with_sources(mode_input_roots(definition, sdk_inputs))
+}
+
+fn mode_input_roots(
+    definition: &Definition,
+    sdk_inputs: &dyn Fn(&str) -> Option<Vec<String>>,
+) -> Vec<String> {
     match definition.mode {
         Mode::SdkAssemblyV1 => sdk_inputs(&definition.name).unwrap_or_default(),
         Mode::MaestroPublicTreeV1 => {
@@ -599,6 +606,7 @@ pub fn projection_input_roots(
                 );
             }
             roots.extend([
+                crate::modes::maestro_public_tree::PUBLIC_PROTOCOL.to_string(),
                 "rust/Cargo.toml".to_string(),
                 "rust/crates/dex/loop".to_string(),
                 "rust/crates/managed-inference-contract".to_string(),
@@ -857,6 +865,7 @@ mod tests {
                 "products/maestro",
                 ".github/actions/setup-sccache",
                 "scripts/ci/aws-lc-system-env.sh",
+                "proto/deixicpublic/v1/sdk.proto",
                 "rust/Cargo.toml",
                 "rust/crates/dex/loop",
                 "rust/crates/managed-inference-contract",

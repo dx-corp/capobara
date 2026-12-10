@@ -3,6 +3,7 @@ pub mod catalog;
 pub mod cli;
 pub mod definition;
 pub mod error;
+pub mod generated;
 pub mod git;
 pub mod modes;
 pub mod ordered;
