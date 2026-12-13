@@ -109,6 +109,10 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(
+        not(feature = "mono-fixtures"),
+        ignore = "requires --features mono-fixtures: reads scripts/contracts/generate-public-sdk.py from Mono"
+    )]
     fn matches_generator_list() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         #[allow(clippy::disallowed_methods, reason = "test reads the generator's list")]
@@ -117,7 +121,11 @@ mod tests {
             .arg("--list")
             .output()
             .expect("python3 runs the generator");
-        assert!(output.status.success());
+        assert!(
+            output.status.success(),
+            "SDK generator --list failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         let listed = String::from_utf8(output.stdout).expect("utf-8 list");
         let mut expected: Vec<String> = SOURCES
             .iter()
