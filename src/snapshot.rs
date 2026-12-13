@@ -77,6 +77,9 @@ pub fn with_snapshot<T>(
         .prefix("mono-projection-")
         .tempdir()?;
     extract_tar(&archive, scratch.path())?;
+    // The public SDK bindings are not committed: generate the ones the roots
+    // read from the snapshot's own sources.
+    crate::generated::generate(root, scratch.path(), &paths)?;
     f(scratch.path())
 }
 

@@ -18,6 +18,10 @@ use crate::tree::{
 use crate::{Error, Result, contract};
 use boundary::*;
 
+/// Mono's public protocol source. Maestro's build.rs compiles it from mono's
+/// proto/; the public tree carries it at the same path under its own proto/.
+pub(crate) const PUBLIC_PROTOCOL: &str = "proto/deixicpublic/v1/sdk.proto";
+
 pub(crate) const PUBLIC_CARGO_PATCHES: [(&str, &str); 2] = [
     ("rust/tools/borg/sqlite-compat", "vendor/sqlite-compat"),
     ("rust/workspace-hack-stub", "vendor/workspace-hack-stub"),
@@ -373,9 +377,13 @@ fn sanitize_dockerfile(content: &str) -> Result<String> {
         output.matches(crate_copy).count() == 2 && output.matches(platform_copy).count() == 1,
         "Maestro Dockerfile Cerebro lines changed; update the public projection",
     )?;
+    // The public tree carries the protocol at proto/ (PUBLIC_PROTOCOL), which
+    // `COPY proto ./proto` already copies.
+    let protocol_copy = "# build.rs compiles mono's public protocol source (the deixic-public-proto context).\nCOPY --from=deixic-public-proto /v1/sdk.proto ./proto/deixicpublic/v1/sdk.proto\n";
     let output = output
         .replace(crate_copy, "")
-        .replacen(platform_copy, "", 1);
+        .replacen(platform_copy, "", 1)
+        .replacen(protocol_copy, "", 1);
     contract(
         !output.to_lowercase().contains("cerebro"),
         "Public Dockerfile still mentions Cerebro; update the public projection",
@@ -571,6 +579,10 @@ pub(crate) fn collect(
         entries.insert(path, original);
     }
     vendor::collect(&source, &mut entries)?;
+    entries.insert(
+        PUBLIC_PROTOCOL.into(),
+        read_entry(source_root, PUBLIC_PROTOCOL)?,
+    );
     assert_cerebro_boundary(&entries)?;
     let allowed = Matcher::new(&mapping.include)?;
     for path in entries.keys() {
@@ -902,6 +914,7 @@ mod tests {
         write(&source, "docs/planning/private.md", b"private plan\n");
         write(&source, "asset.bin", &[0, 0xff, 0xfe]);
         write(mono.path(), "scripts/ci/helper.sh", b"root helper\n");
+        write(mono.path(), PUBLIC_PROTOCOL, b"syntax = \"proto3\";\n");
         write(
             target.path(),
             ".github/workflows/owned.yml",
@@ -940,6 +953,7 @@ mod tests {
             b"release helper\n"
         );
         assert_eq!(entries["scripts/ci/helper.sh"].content, b"root helper\n");
+        assert_eq!(entries[PUBLIC_PROTOCOL].content, b"syntax = \"proto3\";\n");
         assert!(entries.contains_key("docs/BUILD_TESTING.md"));
         assert!(!entries.contains_key("docs/planning/private.md"));
         assert!(!entries.contains_key(".github/release-mirror-manifest.json"));
