@@ -198,6 +198,7 @@ fn committed_code_definition_loads_with_complete_snapshot_inputs() {
             "products/maestro",
             ".github/actions/setup-sccache",
             "scripts/ci/aws-lc-system-env.sh",
+            "proto/deixicpublic/v1/sdk.proto",
             "rust/Cargo.toml",
             "rust/crates/dex/loop",
             "rust/crates/managed-inference-contract",
