@@ -468,7 +468,7 @@ fn public_content(source: &Path, path: &str, original: &[u8], package: &[u8]) ->
         return Ok(String::from_utf8_lossy(&bytes)
             .replace(
                 "https://github.com/dx-corp/mono.git",
-                "https://github.com/evalops/maestro.git",
+                "https://github.com/dx-corp/code.git",
             )
             .into_bytes());
     }
@@ -707,7 +707,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             String::from_utf8(output).unwrap(),
-            "{\n\t\"z\": 1,\n\t\"a\": 2,\n\t\"atomic_launch\": {\n\t\t\"z\": 3,\n\t\t\"a\": 4\n\t},\n\t\"repo\": \"https://github.com/evalops/maestro.git\"\n}\n"
+            "{\n\t\"z\": 1,\n\t\"a\": 2,\n\t\"atomic_launch\": {\n\t\t\"z\": 3,\n\t\t\"a\": 4\n\t},\n\t\"repo\": \"https://github.com/dx-corp/code.git\"\n}\n"
         );
     }
 
