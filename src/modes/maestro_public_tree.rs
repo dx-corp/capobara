@@ -345,7 +345,7 @@ fn sanitize_dockerfile(content: &str) -> Result<String> {
     let start = content.find("COPY --from=dex-loop-workspace ");
     let end = start.and_then(|s| {
         content[s..]
-            .find("COPY vendor/rquickjs-core-0.13.0 ")
+            .find("COPY vendor/rquickjs-core-0.15.0 ")
             .map(|e| e + s)
     });
     contract(
@@ -789,7 +789,7 @@ mod tests {
             "COPY --from=dex-loop-workspace /tools/borg/sqlite-compat /rust/tools/borg/sqlite-compat\n",
             "COPY --from=dex-loop-workspace /workspace-hack-stub /rust/workspace-hack-stub\n",
             "COPY --from=dex-provider-contract-source /mcp-providers.v1.toml /contracts/dex/mcp-providers.v1.toml\n",
-            "COPY vendor/rquickjs-core-0.13.0 ./vendor/rquickjs-core-0.13.0\n",
+            "COPY vendor/rquickjs-core-0.15.0 ./vendor/rquickjs-core-0.15.0\n",
             "COPY packages/cerebro-host-rs ./packages/cerebro-host-rs\n",
             "FROM chef AS native\n",
             "COPY --from=planner /rust /rust\n",
