@@ -913,6 +913,15 @@ mod tests {
         write(&source, "docs/BUILD_TESTING.md", b"public build guide\n");
         write(&source, "docs/planning/private.md", b"private plan\n");
         write(&source, "asset.bin", &[0, 0xff, 0xfe]);
+        // The desktop apps stay private, even under an include that takes everything.
+        for private in ["dex-for-mac", "switchyard"] {
+            write(&source, &format!("{private}/package.json"), b"{}\n");
+            write(
+                &source,
+                &format!("{private}/src/nested/main.ts"),
+                b"private desktop\n",
+            );
+        }
         write(mono.path(), "scripts/ci/helper.sh", b"root helper\n");
         write(mono.path(), PUBLIC_PROTOCOL, b"syntax = \"proto3\";\n");
         write(
@@ -956,6 +965,12 @@ mod tests {
         assert_eq!(entries[PUBLIC_PROTOCOL].content, b"syntax = \"proto3\";\n");
         assert!(entries.contains_key("docs/BUILD_TESTING.md"));
         assert!(!entries.contains_key("docs/planning/private.md"));
+        assert!(
+            !entries
+                .keys()
+                .any(|p| p.starts_with("dex-for-mac/") || p.starts_with("switchyard/")),
+            "a private desktop folder reached the public tree"
+        );
         assert!(!entries.contains_key(".github/release-mirror-manifest.json"));
         assert!(!entries.keys().any(|p| owned.matches(p)));
         assert_eq!(
